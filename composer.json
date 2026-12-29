@@ -15,7 +15,7 @@
     "endroid/qr-code": "~6.0.0",
     "myth/auth": "dev-develop",
     "phpoffice/phpspreadsheet": "^5.1",
-    "tecnickcom/tcpdf": "^6.10"
+    "tecnickcom/tcpdf": "^7.0"
   },
   "require-dev": {
     "fakerphp/faker": "^1.9",
@@ -38,7 +38,7 @@
   },
   "config": {
     "platform": {
-      "php": "8.2.0"
+      "php": "8.4.0"
     },
     "optimize-autoloader": true,
     "preferred-install": "dist",
@@ -47,11 +47,19 @@
   },
   "scripts": {
     "test": "phpunit",
+    "tc-lib-pdf-fonts": [
+      "sh -c '[ -d vendor/tecnickcom/tc-lib-pdf-font ] && [ ! -f vendor/tecnickcom/tc-lib-pdf-font/target/fonts/core/helvetica.json ] && make -C vendor/tecnickcom/tc-lib-pdf-font deps fonts || true'"
+    ],
     "post-install-cmd": [
-      "patch -p1 < patches/remove-resetter.patch"
+      "@tc-lib-pdf-fonts",
+      "sh -c '[ -s patches/remove-resetter.patch ] && patch -N -p1 < patches/remove-resetter.patch || true'"
     ],
     "post-update-cmd": [
-      "patch -p1 < patches/remove-resetter.patch"
+      "@tc-lib-pdf-fonts",
+      "sh -c '[ -s patches/remove-resetter.patch ] && patch -N -p1 < patches/remove-resetter.patch || true'"
+    ],
+    "post-autoload-dump": [
+      "@tc-lib-pdf-fonts"
     ]
   }
 }

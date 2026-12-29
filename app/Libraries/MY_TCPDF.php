@@ -11,7 +11,7 @@ class MY_TCPDF extends TCPDF
     public function Header()
     {
         // Logo
-        $logoSIG = ROOTPATH . 'public/assets/img/SIG_logo.png';  
+        $logoSIG = ROOTPATH . 'public/assets/img/SIG_Logo.png';  
         $logoSP  = ROOTPATH . 'public/assets/img/SP_logo2.png';
 
         // Ukuran logo

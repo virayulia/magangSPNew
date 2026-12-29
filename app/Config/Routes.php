@@ -8,6 +8,7 @@ use CodeIgniter\Router\RouteCollection;
 
 
 $routes->get('/', 'HomeController::index', ['filter' => 'roleRedirect']);
+$routes->head('/', 'HomeController::index', ['filter' => 'roleRedirect']);
 $routes->get('/magang', 'HomeController::lowongan');
 $routes->get('/tentang-kami', 'HomeController::tentang_kami');
 $routes->get('get-images', 'HomeController::getImages');

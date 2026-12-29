@@ -21,8 +21,8 @@ PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$PROJECT_DIR"
 echo -e "-> Direktori Proyek: ${GREEN}$PROJECT_DIR${NC}"
 
-if command -v php8.2 &> /dev/null; then
-    PHP_BIN="$(command -v php8.2)"
+if command -v php8.4 &> /dev/null; then
+    PHP_BIN="$(command -v php8.4)"
 elif command -v php8.3 &> /dev/null; then
     PHP_BIN="$(command -v php8.3)"
 elif command -v php &> /dev/null; then
