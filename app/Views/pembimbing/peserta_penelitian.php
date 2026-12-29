@@ -244,6 +244,7 @@
   <div class="modal-dialog">
     <div class="modal-content">
       <form id="formTolakLaporan" method="post" action="">
+<?= csrf_field() ?>
         <div class="modal-header bg-danger text-white">
           <h5 class="modal-title" id="tolakLaporanLabel">Tolak Formulir Penelitian</h5>
           <button type="button" class="close text-white" data-dismiss="modal">&times;</button>

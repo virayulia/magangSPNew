@@ -9,6 +9,7 @@
         <div class="row justify-content-center">
             <div class="col-lg-8">
                 <form id="formPendaftaran" action="<?= base_url('/pendaftaran/save'); ?>" method="post" enctype="multipart/form-data" novalidate>
+<?= csrf_field() ?>
                     
                     <div class="form-floating mb-3">
                         <input class="form-control" id="nama" name="nama" type="text" placeholder="Nama Lengkap" required />

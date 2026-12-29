@@ -5,6 +5,9 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="csrf-token" content="<?= csrf_hash() ?>">
+    <meta name="csrf-header" content="<?= csrf_header() ?>">
+    <meta name="csrf-name" content="<?= csrf_token() ?>">
 
     <title>Magang PT Semen Padang</title>
     <link rel="icon" type="image/png" href="<?= base_url('assets/img/SP_logo.png') ?>" />
@@ -130,6 +133,49 @@
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script>
         $.fn.modal.Constructor.prototype._enforceFocus = function() {};
+        (function () {
+            var tokenMeta = document.querySelector('meta[name="csrf-token"]');
+            var headerMeta = document.querySelector('meta[name="csrf-header"]');
+            var nameMeta = document.querySelector('meta[name="csrf-name"]');
+            if (!tokenMeta) return;
+            var csrfToken = tokenMeta.getAttribute('content');
+            var csrfHeader = headerMeta ? headerMeta.getAttribute('content') : 'X-CSRF-TOKEN';
+            var csrfName = nameMeta ? nameMeta.getAttribute('content') : 'csrf_test_name';
+
+            if (window.jQuery) {
+                var headers = {};
+                headers[csrfHeader] = csrfToken;
+                window.jQuery.ajaxSetup({ headers: headers });
+            }
+
+            if (window.fetch) {
+                var origFetch = window.fetch;
+                window.fetch = function (input, init) {
+                    init = init || {};
+                    var method = (init.method || (input && input.method) || 'GET').toUpperCase();
+                    var url = typeof input === 'string' ? input : (input && input.url) || '';
+                    var isSameOrigin = !/^https?:\/\//i.test(url) || url.indexOf(window.location.origin) === 0;
+                    if (isSameOrigin && method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+                        var h = new Headers(init.headers || (input && input.headers) || {});
+                        if (!h.has(csrfHeader)) h.set(csrfHeader, csrfToken);
+                        init.headers = h;
+                    }
+                    return origFetch.call(this, input, init);
+                };
+            }
+
+            document.addEventListener('submit', function (e) {
+                var form = e.target;
+                if (!form || !form.method || form.method.toUpperCase() !== 'POST') return;
+                if (!form.querySelector('input[name="' + csrfName + '"]')) {
+                    var inp = document.createElement('input');
+                    inp.type = 'hidden';
+                    inp.name = csrfName;
+                    inp.value = csrfToken;
+                    form.appendChild(inp);
+                }
+            }, true);
+        })();
     </script>
 
     <?= $this->renderSection('scripts') ?>

@@ -8,14 +8,22 @@ use Myth\Auth\Password;
 
 class ForcePassResetController extends BaseController
 {
-     public function index()
+    public function index()
     {
+        $auth = service('authentication');
+        if (! $auth->check()) {
+            return redirect()->to('/login');
+        }
+
         return view('auth/must_change_password');
     }
 
     public function update()
     {
         $auth = service('authentication');
+        if (! $auth->check()) {
+            return redirect()->to('/login');
+        }
         $user = $auth->user();
 
         $rules = [
@@ -53,6 +61,8 @@ class ForcePassResetController extends BaseController
             'password_hash'        => Password::hash($newPassword),
             'must_change_password' => 0,
         ]);
+
+        session()->regenerate();
 
         if (in_array('admin', $user->getRoles())) {
             $redirectURL = site_url('/admin/dashboard');

@@ -70,6 +70,7 @@
             </form>
 
             <form action="<?= base_url('pembimbing/setApprovePenelitian') ?>" method="post" id="bulkApproveForm">
+<?= csrf_field() ?>
                 <!-- Tombol Bulk Approve -->
                 <div class="mb-2">
                     <button type="submit" class="btn btn-success" onclick="return confirm('Yakin ingin bulk approve peserta terpilih?')">

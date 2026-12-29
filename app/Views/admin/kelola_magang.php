@@ -575,6 +575,7 @@
   <div class="modal-dialog">
     <div class="modal-content">
       <form id="formTolakLaporan" method="post" action="">
+<?= csrf_field() ?>
         <div class="modal-header bg-danger text-white">
           <h5 class="modal-title" id="tolakLaporanLabel">Tolak Laporan</h5>
           <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
@@ -600,6 +601,7 @@
   <div class="modal-dialog">
     <div class="modal-content">
       <form id="formTolakAbsensi" method="post" action="">
+<?= csrf_field() ?>
         <div class="modal-header bg-danger text-white">
           <h5 class="modal-title" id="tolakAbsensiLabel">Tolak Absensi</h5>
           <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
@@ -663,6 +665,7 @@
 <div class="modal fade" id="modalEditMagang" tabindex="-1" aria-labelledby="modalEditMagangLabel" aria-hidden="true">
   <div class="modal-dialog">
     <form id="formEditMagang" method="post" action="">
+<?= csrf_field() ?>
       <div class="modal-content">
         <div class="modal-header bg-warning text-dark">
           <h5 class="modal-title" id="modalEditMagangLabel">Edit Data Magang</h5>

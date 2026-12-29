@@ -75,10 +75,12 @@
     <p><em>Yang membuat pernyataan</em></p>
         <?php if($tipe === 'magang'):?>
         <form action="<?= base_url('magang/setujui-surat-pernyataan') ?>" method="post">
+<?= csrf_field() ?>
             <button type="submit" class="btn btn-success btn-approve">✅ Setujui & Simpan</button>
         </form>
         <?php elseif($tipe === 'penelitian'): ?>
             <form action="<?= base_url('penelitian/setujui-surat-pernyataan') ?>" method="post">
+<?= csrf_field() ?>
             <button type="submit" class="btn btn-success btn-approve">✅ Setujui & Simpan</button>
         </form>
         <?php endif; ?>

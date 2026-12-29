@@ -238,20 +238,24 @@ class UserController extends BaseController
         // Tangani upload foto
         $foto = $this->request->getFile('foto');
         if ($foto && $foto->isValid() && !$foto->hasMoved()) {
-            // Validasi ekstensi dan ukuran
-            $allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
-            if (!in_array($foto->getMimeType(), $allowedTypes)) {
+            // Validasi MIME nyata, ukuran, dan struktur gambar
+            $mimeMap = [
+                'image/jpeg' => 'jpg',
+                'image/png'  => 'png',
+            ];
+            $realMime = $foto->getMimeType();
+            if (!isset($mimeMap[$realMime]) || @getimagesize($foto->getTempName()) === false) {
                 return redirect()->back()->with('error', 'Format gambar tidak valid. Hanya JPG, JPEG, PNG.')->withInput();
             }
             if ($foto->getSize() > 2 * 1024 * 1024) {
                 return redirect()->back()->with('error', 'Ukuran gambar maksimal 2MB.')->withInput();
             }
 
-            // Rename nama file
-            $fullname = strtolower(preg_replace('/\s+/', '', $this->request->getPost('fullname')));
-            $newName = $fullname . '-profile.' . $foto->getExtension();
+            // Rename nama file aman tanpa karakter khusus
+            $fullname = url_title((string) $this->request->getPost('fullname'), '-', true) ?: 'user';
+            $newName  = $fullname . '-profile-' . random_int(1000, 9999) . '.' . $mimeMap[$realMime];
 
-            // Pindahkan file ke folder uploads/profile/
+            // Pindahkan file ke folder uploads/user-image/
             $foto->move(ROOTPATH . 'public/uploads/user-image', $newName);
 
             // Masukkan nama file ke dalam array data

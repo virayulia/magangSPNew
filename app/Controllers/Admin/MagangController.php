@@ -448,13 +448,14 @@ class MagangController extends BaseController
             ->where('magang.unit_id', $unitId)
             ->where('magang.status_akhir', 'pendaftaran');
 
-        // Filter tingkat pendidikan
+        // Filter tingkat pendidikan (parameterized / escaped untuk mencegah SQL Injection)
+        $pendidikanEscaped = $db->escape((string) $pendidikan);
         $builder->where("
             CASE 
                 WHEN users.tingkat_pendidikan = 'SMK' THEN 'SMK'
                 WHEN users.tingkat_pendidikan IN ('D3', 'D4/S1', 'S2') THEN 'Perguruan Tinggi'
                 ELSE users.tingkat_pendidikan
-            END = '$pendidikan'
+            END = {$pendidikanEscaped}
         ", null, false);
 
         $builder->orderBy('magang.tanggal_daftar', 'asc');

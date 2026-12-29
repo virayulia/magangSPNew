@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Controllers\BaseController;
 use CodeIgniter\HTTP\ResponseInterface;
 use App\Models\MagangModel;
+use App\Services\EmailQueueService;
 use App\Services\ProgramCronService;
 use Config\Database;
 use Config\Services;
@@ -13,14 +14,16 @@ class CronController extends BaseController
 {
     protected $db;
     protected $email;
+    protected EmailQueueService $emailQueue;
     protected $unitId = 44;
 
     public function __construct()
     {
-        $this->db       = Database::connect();
-        $this->email    = Services::email();
-        $this->response = Services::response();
-        $this->request  = Services::request();
+        $this->db         = Database::connect();
+        $this->email      = Services::email();
+        $this->emailQueue = new EmailQueueService();
+        $this->response   = Services::response();
+        $this->request    = Services::request();
     }
 
     /* =====================================================
@@ -28,7 +31,12 @@ class CronController extends BaseController
      * ===================================================== */
     private function auth($token): bool
     {
-        return $token === 'semen123';
+        $expected = (string) env('cron.secretToken', '');
+        if ($expected === '' || !is_string($token) || $token === '') {
+            return false;
+        }
+
+        return hash_equals($expected, $token);
     }
 
     /* =====================================================
@@ -61,7 +69,9 @@ class CronController extends BaseController
             $view,
             [
                 'tanggal_masuk' => $date
-            ]
+            ],
+            'remind-unit',
+            "{$table}:{$date}"
         );
     }
 
@@ -93,7 +103,10 @@ class CronController extends BaseController
         return $this->sendGroupedUnitEmail(
             $data,
             "Reminder Penetapan Pembimbing " . ucfirst($table),
-            'emails/reminder_pembimbing'
+            'emails/reminder_pembimbing',
+            [],
+            'remind-pembimbing',
+            "{$table}:" . date('Y-m-d')
         );
     }
 
@@ -125,31 +138,42 @@ class CronController extends BaseController
             ->where("$table.tanggal_seleksi <=", $expired)
             ->get()->getResult();
 
-        $ok = 0;
+        $ok      = 0;
+        $queued  = 0;
+        $skipped = 0;
 
         foreach ($data as $row) {
+            $rowId = $row->{$table . '_id'};
             $this->db->table($table)
-                ->where("{$table}_id", $row->{$table . '_id'})
+                ->where("{$table}_id", $rowId)
                 ->update([
                     'status_seleksi'  => 'Ditolak',
                     'status_akhir'    => 'gagal',
                     'tanggal_seleksi' => date('Y-m-d H:i:s')
                 ]);
 
-            $this->sendEmail(
+            $res = $this->dispatchEmail(
+                'auto-tolak',
                 $row->email,
                 'Konfirmasi Seleksi Dibatalkan',
                 'emails/penolakan_tidak_konfirmasi',
                 [
                     'nama' => $row->fullname,
                     'unit' => $row->unit_kerja
-                ]
+                ],
+                null,
+                "auto-tolak:{$table}:{$rowId}:" . date('Y-m-d')
             );
+            if ($res === 'queued' || $res === 'sent') {
+                $queued++;
+            } elseif ($res === 'duplicate') {
+                $skipped++;
+            }
 
             $ok++;
         }
 
-        return ['berhasil' => $ok];
+        return ['berhasil' => $ok, 'queued' => $queued, 'skipped_duplicate' => $skipped];
     }
 
     /* =====================================================
@@ -183,9 +207,12 @@ class CronController extends BaseController
                 ->groupEnd()
             ->get()->getResult();
 
-        $sent = 0;
+        $sent    = 0;
+        $skipped = 0;
+        $today   = date('Y-m-d');
 
         foreach ($data as $row) {
+            $rowId  = $row->{$table . '_id'};
             $kosong = [];
             if (empty($row->bpjs_tk)) {
                 $kosong[] = 'Kartu BPJS Ketenagakerjaan';
@@ -193,20 +220,28 @@ class CronController extends BaseController
             if (empty($row->buktibpjs_tk)) {
                 $kosong[] = 'Bukti Pembayaran/Masa Berlaku BPJS Ketenagakerjaan';
             }
-            $sent += $this->sendEmail(
+            $res = $this->dispatchEmail(
+                'remind-berkas',
                 $row->email,
                 'Reminder Lengkapi Berkas',
                 'emails/reminder_lengkapi_berkas',
                 [
-                    'nama' => $row->fullname,
-                    'unit' => $row->unit_kerja,
+                    'nama'          => $row->fullname,
+                    'unit'          => $row->unit_kerja,
                     'tanggal_masuk' => $row->tanggal_masuk,
                     'dokumenKosong' => $kosong,
-                ]
+                ],
+                null,
+                "remind-berkas:{$table}:{$rowId}:{$today}"
             );
+            if ($res === 'queued' || $res === 'sent') {
+                $sent++;
+            } elseif ($res === 'duplicate') {
+                $skipped++;
+            }
         }
 
-        return ['terkirim' => $sent];
+        return ['terkirim' => $sent, 'queued' => $sent, 'skipped_duplicate' => $skipped];
     }
 
     /* =====================================================
@@ -261,42 +296,43 @@ class CronController extends BaseController
             ->get()
             ->getResult();
 
-        /* ================== KIRIM EMAIL ================== */
+        /* ================== KIRIM / ANTREKAN EMAIL ================== */
         $success = 0;
         $fail    = 0;
+        $skipped = 0;
         $pesan   = [];
 
         foreach ($dataList as $data) {
+            $rowId = $data->{$table . '_id'};
+            $res   = $this->dispatchEmail(
+                'email-akhir',
+                $data->email,
+                $cfg['subject'],
+                $cfg['view'],
+                [
+                    'nama'            => $data->fullname ?? $data->username,
+                    'unit'            => $data->unit_kerja ?? 'Unit terkait',
+                    'tanggal_selesai' => $today,
+                ],
+                null,
+                "email-akhir:{$table}:{$rowId}:{$today}"
+            );
 
-            $email = \Config\Services::email();
-            $email->setTo($data->email);
-            $email->setSubject($cfg['subject']);
-            $email->setMailType('html');
-
-            $email->setMessage(view($cfg['view'], [
-                'nama'            => $data->fullname ?? $data->username,
-                'unit'            => $data->unit_kerja ?? 'Unit terkait',
-                'tanggal_selesai' => $today,
-                'signature'       => getSignature(44),
-            ]));
-
-            if ($email->send()) {
+            if ($res === 'queued' || $res === 'sent') {
                 $success++;
+            } elseif ($res === 'duplicate') {
+                $skipped++;
             } else {
                 $fail++;
-                $pesan[] = "Gagal kirim ke {$data->email}";
-                log_message(
-                    'error',
-                    "Gagal kirim email akhir {$table} ID {$data->{$table.'_id'}}: "
-                    . print_r($email->printDebugger(), true)
-                );
+                $pesan[] = "Gagal kirim/antre ke {$data->email}";
             }
         }
 
         return [
-            'berhasil' => $success,
-            'gagal'    => $fail,
-            'pesan'    => $pesan,
+            'berhasil'          => $success,
+            'gagal'             => $fail,
+            'skipped_duplicate' => $skipped,
+            'pesan'             => $pesan,
         ];
     }
 
@@ -388,9 +424,10 @@ class CronController extends BaseController
 
         $dataList = $builder->get()->getResult();
 
-        /* ================== KIRIM EMAIL ================== */
+        /* ================== KIRIM / ANTREKAN EMAIL ================== */
         $success = 0;
         $fail    = 0;
+        $skipped = 0;
         $pesan   = [];
 
         foreach ($dataList as $data) {
@@ -415,34 +452,39 @@ class CronController extends BaseController
 
             if (empty($belumLengkap)) continue;
 
-            $email = \Config\Services::email();
-            $email->setTo($data->email);
-            $email->setSubject($cfg['subject']);
-            $email->setMailType('html');
+            $rowId = $data->{$table . '_id'};
+            $res   = $this->dispatchEmail(
+                'remind-laporan',
+                $data->email,
+                $cfg['subject'],
+                'emails/reminder_upload_laporan',
+                [
+                    'nama'           => $data->fullname ?? 'Saudara',
+                    'unit'           => $data->unit_kerja ?? '-',
+                    'tanggalSelesai' => date('d-m-Y', strtotime($data->tanggal_selesai)),
+                    'sisaHari'       => $sisaHari,
+                    'dokumen'        => $belumLengkap,
+                    'kegiatan'       => $table,
+                ],
+                null,
+                "remind-laporan:{$table}:{$rowId}:{$today}"
+            );
 
-            $email->setMessage(view('emails/reminder_upload_laporan', [
-                'nama'           => $data->fullname ?? 'Saudara',
-                'unit'           => $data->unit_kerja ?? '-',
-                'tanggalSelesai' => date('d-m-Y', strtotime($data->tanggal_selesai)),
-                'sisaHari'       => $sisaHari,
-                'dokumen'        => $belumLengkap,
-                'signature'      => getSignature(44),
-                'kegiatan'       => $table,
-            ]));
-
-            if ($email->send()) {
+            if ($res === 'queued' || $res === 'sent') {
                 $success++;
+            } elseif ($res === 'duplicate') {
+                $skipped++;
             } else {
                 $fail++;
-                $pesan[] = "Gagal kirim ke {$data->email}";
-                log_message('error', $email->printDebugger());
+                $pesan[] = "Gagal kirim/antre ke {$data->email}";
             }
         }
 
         return [
-            'berhasil' => $success,
-            'gagal'    => $fail,
-            'pesan'    => $pesan,
+            'berhasil'          => $success,
+            'gagal'             => $fail,
+            'skipped_duplicate' => $skipped,
+            'pesan'             => $pesan,
         ];
     }
 
@@ -512,10 +554,11 @@ class CronController extends BaseController
             ->join('unit_kerja', "unit_kerja.unit_id = $table.unit_id", 'left');
     }
 
-    private function sendGroupedUnitEmail($data, $subject, $view, $extraData = [])
+    private function sendGroupedUnitEmail($data, $subject, $view, $extraData = [], string $jobName = 'cron-unit', string $dedupContext = '')
     {
         $grouped = [];
-        $sent = 0;
+        $sent    = 0;
+        $skipped = 0;
 
         // ===============================
         // 1. GROUP DATA BERDASARKAN EMAIL UNIT
@@ -541,34 +584,37 @@ class CronController extends BaseController
         }
 
         // ===============================
-        // 2. KIRIM EMAIL PER UNIT (BCC ADMIN)
+        // 2. KIRIM / ANTREKAN EMAIL PER UNIT (BCC ADMIN)
         // ===============================
         foreach ($grouped as $emailUnit => $g) {
+            $dedupKey = $dedupContext !== ''
+                ? "{$jobName}:{$dedupContext}:" . md5(strtolower(trim($emailUnit)))
+                : null;
 
-            $this->email->clear();
-            $this->email->setTo($emailUnit);
+            $res = $this->dispatchEmail(
+                $jobName,
+                $emailUnit,
+                $subject,
+                $view,
+                array_merge([
+                    'unit' => $g['unit'],
+                    'list' => $g['list'],
+                ], $extraData),
+                'musmardi@sig.id',
+                $dedupKey
+            );
 
-            // ✅ SALINAN EMAIL YANG SAMA KE ADMIN
-            $this->email->setBCC('musmardi@sig.id');
-
-            $this->email->setSubject($subject);
-            $this->email->setMailType('html');
-
-            $message = view($view, array_merge([
-                'unit'      => $g['unit'],
-                'list'      => $g['list'],
-                'signature' => getSignature($this->unitId)
-            ], $extraData));
-
-            $this->email->setMessage($message);
-
-            if ($this->email->send()) {
+            if ($res === 'queued' || $res === 'sent') {
                 $sent++;
+            } elseif ($res === 'duplicate') {
+                $skipped++;
             }
         }
 
         return [
-            'terkirim' => $sent
+            'terkirim'          => $sent,
+            'queued'            => $sent,
+            'skipped_duplicate' => $skipped,
         ];
     }
 
@@ -658,18 +704,49 @@ class CronController extends BaseController
     //     return ['terkirim' => $sent];
     // }
 
-    private function sendEmail($to, $subject, $view, $data)
-    {
-        $this->email->clear();
-        $this->email->setTo($to);
+    /**
+     * Dispatch email via persistent MySQL queue (default, Outlook rate-limit safe)
+     * or direct SMTP fallback if email.queue.enabled = false.
+     * Returns 'queued' | 'sent' | 'duplicate' | 'invalid' | 'failed'.
+     */
+    private function dispatchEmail(
+        string $jobName,
+        ?string $to,
+        string $subject,
+        string $view,
+        array $data,
+        ?string $bcc = null,
+        ?string $dedupKey = null
+    ): string {
+        $htmlBody = view($view, array_merge($data, [
+            'signature' => getSignature($this->unitId),
+        ]));
+
+        if ($this->emailQueue->isQueueEnabled()) {
+            return $this->emailQueue->enqueue($jobName, $to, $subject, $htmlBody, $bcc, $dedupKey);
+        }
+
+        // Direct fallback (respects Outlook pacing delay)
+        $this->email->clear(true);
+        $this->email->setTo((string) $to);
+        if (!empty($bcc)) {
+            $this->email->setBCC($bcc);
+        }
         $this->email->setSubject($subject);
         $this->email->setMailType('html');
-        $this->email->setMessage(view($view, array_merge($data, [
-            'signature' => getSignature($this->unitId)
-        ])));
+        $this->email->setMessage($htmlBody);
 
         $sent = $this->email->send();
-        usleep(300000); // jeda 0.3 detik mencegah rate limit Outlook
-        return $sent ? 1 : 0;
+        usleep($this->emailQueue->delayMs() * 1000);
+        if (!$sent) {
+            log_message('error', "Gagal kirim email langsung [{$jobName}] ke {$to}: " . print_r($this->email->printDebugger(['headers']), true));
+        }
+        return $sent ? 'sent' : 'failed';
+    }
+
+    private function sendEmail($to, $subject, $view, $data)
+    {
+        $res = $this->dispatchEmail('cron-general', $to, $subject, $view, $data);
+        return ($res === 'queued' || $res === 'sent') ? 1 : 0;
     }
 }

@@ -53,6 +53,7 @@
                         <div class="modal fade" id="editModal<?= $item['unit_id']; ?>" tabindex="-1" role="dialog" aria-labelledby="editModalLabel<?= $item['unit_id']; ?>" aria-hidden="true">
                             <div class="modal-dialog" role="document">
                                 <form action="<?= base_url('/kelola-kuota-unit/update/' . $item['unit_id']); ?>" method="post">
+<?= csrf_field() ?>
                                 <div class="modal-content">
                                     <div class="modal-header bg-warning text-white">
                                     <h5 class="modal-title" id="editModalLabel<?= $item['unit_id']; ?>">Edit Kuota Unit</h5>

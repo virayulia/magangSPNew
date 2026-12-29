@@ -243,6 +243,7 @@
 <div class="modal fade" id="modalEditPenelitian" tabindex="-1" aria-labelledby="modalEditPenelitianLabel" aria-hidden="true">
   <div class="modal-dialog">
     <form id="formEditPenelitian" method="post" action="">
+<?= csrf_field() ?>
       <div class="modal-content">
         <div class="modal-header bg-warning text-dark">
           <h5 class="modal-title" id="modalEditPenelitianLabel">Edit Data Magang</h5>

@@ -18,8 +18,28 @@ class UploadController extends BaseController
         $this->userModel = new UserModel();
     }
 
+    private function assertOwner($id): bool
+    {
+        return logged_in() && (int) $id === (int) user_id();
+    }
+
+    private function safeDeleteUpload(string $subdir, ?string $filename): void
+    {
+        if (empty($filename)) {
+            return;
+        }
+        $baseDir  = realpath(ROOTPATH . 'public/uploads/' . $subdir);
+        $filePath = $baseDir ? realpath($baseDir . DIRECTORY_SEPARATOR . basename($filename)) : false;
+        if ($baseDir && $filePath && str_starts_with($filePath, $baseDir . DIRECTORY_SEPARATOR) && is_file($filePath)) {
+            @unlink($filePath);
+        }
+    }
+
     public function cv($id)
     {
+        if (!$this->assertOwner($id)) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => 'Akses ditolak.']);
+        }
         $user = $this->userModel->find($id);
         $fullname = $user->fullname ?? 'user';
 
@@ -40,24 +60,22 @@ class UploadController extends BaseController
 
         return $this->response->setJSON([
             'success' => false,
-            'message' => 'Gagal mengupload file.'
+            'message' => 'Gagal mengupload file. Pastikan file berformat PDF yang valid (maksimal 5MB).'
         ]);
     }
 
     public function deletecv($id)
     {
+        if (!$this->assertOwner($id)) {
+            return redirect()->back()->with('error', 'Akses ditolak.');
+        }
         $user = $this->userModel->find($id);
 
         if (!$user || empty($user->cv)) {
             return redirect()->back()->with('error', 'CV tidak ditemukan.');
         }
 
-        $cvPath = ROOTPATH . 'public/uploads/cv/' . $user->cv;
-
-        // Hapus file dari server jika ada
-        if (file_exists($cvPath)) {
-            unlink($cvPath);
-        }
+        $this->safeDeleteUpload('cv', $user->cv);
 
         // Kosongkan kolom cv di database
         $this->userModel->update($id, ['cv' => null]);
@@ -67,6 +85,9 @@ class UploadController extends BaseController
 
     public function proposal($id)
     {
+        if (!$this->assertOwner($id)) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => 'Akses ditolak.']);
+        }
         $file = $this->request->getFile('proposal');
         $user = $this->userModel->find($id);
 
@@ -86,26 +107,24 @@ class UploadController extends BaseController
 
         return $this->response->setJSON([
             'success' => false,
-            'message' => 'File tidak valid atau tidak ditemukan.'
+            'message' => 'File tidak valid atau tidak ditemukan. Pastikan format PDF yang valid (maksimal 5MB).'
         ]);
     }
 
     public function deleteproposal($id)
     {
+        if (!$this->assertOwner($id)) {
+            return redirect()->back()->with('error', 'Akses ditolak.');
+        }
         $user = $this->userModel->find($id);
 
         if (!$user || empty($user->proposal)) {
             return redirect()->back()->with('error', 'Proposal tidak ditemukan.');
         }
 
-        $proposalPath = ROOTPATH . 'public/uploads/proposal/' . $user->proposal;
+        $this->safeDeleteUpload('proposal', $user->proposal);
 
-        // Hapus file dari server jika ada
-        if (file_exists($proposalPath)) {
-            unlink($proposalPath);
-        }
-
-        // Kosongkan kolom cv di database
+        // Kosongkan kolom proposal di database
         $this->userModel->update($id, ['proposal' => null]);
 
         return redirect()->back()->with('success', 'Proposal berhasil dihapus.');
@@ -113,6 +132,9 @@ class UploadController extends BaseController
 
     public function suratPermohonan($id)
     {
+        if (!$this->assertOwner($id)) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => 'Akses ditolak.']);
+        }
         helper('upload'); // pastikan helper dimuat
 
         $file             = $this->request->getFile('file_surat');
@@ -149,24 +171,23 @@ class UploadController extends BaseController
 
         return $this->response->setJSON([
             'success' => false,
-            'message' => 'File tidak valid atau gagal upload.'
+            'message' => 'File tidak valid atau gagal upload. Pastikan format PDF yang valid.'
         ]);
     }
 
 
     public function deleteSuratPermohonan($id)
     {
+        if (!$this->assertOwner($id)) {
+            return redirect()->back()->with('error', 'Akses ditolak.');
+        }
         $user = $this->userModel->find($id);
 
         if (!$user || empty($user->surat_permohonan)) {
             return redirect()->back()->with('error', 'Surat permohonan tidak ditemukan.');
         }
 
-        // Hapus file dari server
-        $filePath = ROOTPATH . 'public/uploads/surat-permohonan/' . $user->surat_permohonan;
-        if (file_exists($filePath)) {
-            unlink($filePath);
-        }
+        $this->safeDeleteUpload('surat-permohonan', $user->surat_permohonan);
 
         // Kosongkan kolom-kolom terkait di database
         $this->userModel->update($id, [
@@ -181,6 +202,9 @@ class UploadController extends BaseController
 
     public function ktp_kk($id)
     {
+        if (!$this->assertOwner($id)) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => 'Akses ditolak.']);
+        }
         $file = $this->request->getFile('ktp');
         $user = $this->userModel->find($id);
 
@@ -222,20 +246,18 @@ class UploadController extends BaseController
 
     public function deletektp($id)
     {
+        if (!$this->assertOwner($id)) {
+            return redirect()->back()->with('error', 'Akses ditolak.');
+        }
         $user = $this->userModel->find($id);
 
         if (!$user || empty($user->ktp_kk)) {
             return redirect()->back()->with('error', 'KTP/KK tidak ditemukan.');
         }
 
-        $ktpPath = ROOTPATH . 'public/uploads/ktp-kk/' . $user->ktp_kk;
+        $this->safeDeleteUpload('ktp-kk', $user->ktp_kk);
 
-        // Hapus file dari server jika ada
-        if (file_exists($ktpPath)) {
-            unlink($ktpPath);
-        }
-
-        // Kosongkan kolom cv di database
+        // Kosongkan kolom ktp_kk di database
         $this->userModel->update($id, ['ktp_kk' => null]);
 
         return redirect()->back()->with('success', 'KTP/KK berhasil dihapus.');
@@ -243,6 +265,9 @@ class UploadController extends BaseController
 
     public function bpjsKes($id)
     {
+        if (!$this->assertOwner($id)) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => 'Akses ditolak.']);
+        }
         $file = $this->request->getFile('bpjs_kes');
         $user = $this->userModel->find($id);
 
@@ -284,20 +309,18 @@ class UploadController extends BaseController
 
     public function deleteBPJSKes($id)
     {
+        if (!$this->assertOwner($id)) {
+            return redirect()->back()->with('error', 'Akses ditolak.');
+        }
         $user = $this->userModel->find($id);
 
-        if (!$user || empty($user->ktp_kk)) {
+        if (!$user || empty($user->bpjs_kes)) {
             return redirect()->back()->with('error', 'BPJS Kesehatan tidak ditemukan.');
         }
 
-        $ktpPath = ROOTPATH . 'public/uploads/bpjs-kes/' . $user->bpjs_kes;
+        $this->safeDeleteUpload('bpjs-kes', $user->bpjs_kes);
 
-        // Hapus file dari server jika ada
-        if (file_exists($ktpPath)) {
-            unlink($ktpPath);
-        }
-
-        // Kosongkan kolom cv di database
+        // Kosongkan kolom bpjs_kes di database
         $this->userModel->update($id, ['bpjs_kes' => null]);
 
         return redirect()->back()->with('success', 'BPJS Kesehatan berhasil dihapus.');
@@ -305,6 +328,9 @@ class UploadController extends BaseController
 
     public function bpjsTK($id)
     {
+        if (!$this->assertOwner($id)) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => 'Akses ditolak.']);
+        }
         $file = $this->request->getFile('bpjs_tk');
         $user = $this->userModel->find($id);
 
@@ -346,20 +372,18 @@ class UploadController extends BaseController
 
     public function deleteBPJSTK($id)
     {
+        if (!$this->assertOwner($id)) {
+            return redirect()->back()->with('error', 'Akses ditolak.');
+        }
         $user = $this->userModel->find($id);
 
         if (!$user || empty($user->bpjs_tk)) {
-            return redirect()->back()->with('error', 'BPJS Ketenagakerjaantidak ditemukan.');
+            return redirect()->back()->with('error', 'BPJS Ketenagakerjaan tidak ditemukan.');
         }
 
-        $ktpPath = ROOTPATH . 'public/uploads/bpjs-tk/' . $user->bpjs_tk;
+        $this->safeDeleteUpload('bpjs-tk', $user->bpjs_tk);
 
-        // Hapus file dari server jika ada
-        if (file_exists($ktpPath)) {
-            unlink($ktpPath);
-        }
-
-        // Kosongkan kolom cv di database
+        // Kosongkan kolom bpjs_tk di database
         $this->userModel->update($id, ['bpjs_tk' => null]);
 
         return redirect()->back()->with('success', 'BPJS Ketenagakerjaan berhasil dihapus.');
@@ -367,6 +391,9 @@ class UploadController extends BaseController
 
     public function buktibpjsTK($id)
     {
+        if (!$this->assertOwner($id)) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => 'Akses ditolak.']);
+        }
         $file = $this->request->getFile('buktibpjs_tk');
         $user = $this->userModel->find($id);
 
@@ -408,20 +435,18 @@ class UploadController extends BaseController
 
     public function deletebuktiBPJSTK($id)
     {
+        if (!$this->assertOwner($id)) {
+            return redirect()->back()->with('error', 'Akses ditolak.');
+        }
         $user = $this->userModel->find($id);
 
         if (!$user || empty($user->buktibpjs_tk)) {
             return redirect()->back()->with('error', 'Bukti Pembayaran BPJS Ketenagakerjaan tidak ditemukan.');
         }
 
-        $ktpPath = ROOTPATH . 'public/uploads/buktibpjs-tk/' . $user->buktibpjs_tk;
+        $this->safeDeleteUpload('buktibpjs-tk', $user->buktibpjs_tk);
 
-        // Hapus file dari server jika ada
-        if (file_exists($ktpPath)) {
-            unlink($ktpPath);
-        }
-
-        // Kosongkan kolom cv di database
+        // Kosongkan kolom buktibpjs_tk di database
         $this->userModel->update($id, ['buktibpjs_tk' => null]);
 
         return redirect()->back()->with('success', 'Bukti Pembayaran BPJS Ketenagakerjaan berhasil dihapus.');

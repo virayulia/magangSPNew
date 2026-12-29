@@ -229,6 +229,7 @@
     <div class="modal fade" id="editModal<?= $item['magang_id'] ?>" tabindex="-1" role="dialog" aria-labelledby="editModalLabel<?= $item['magang_id'] ?>" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <form action="<?= base_url('admin/updateMagang/'.$item['magang_id']) ?>" method="post">
+<?= csrf_field() ?>
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">Edit Data Magang - <?= esc($item['fullname']) ?></h5>

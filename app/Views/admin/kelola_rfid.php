@@ -37,6 +37,7 @@
                 <div class="modal fade" id="modalTambahJurusan" tabindex="-1" role="dialog" aria-labelledby="modalTambahJurusanLabel" aria-hidden="true">
                     <div class="modal-dialog" role="document">
                         <form action="<?= base_url('admin/rfid/save') ?>" method="post">
+<?= csrf_field() ?>
                             <div class="modal-content">
                                 <div class="modal-header bg-primary text-white">
                                     <h5 class="modal-title" id="modalTambahJurusanLabel">Tambah RFID</h5>
@@ -138,6 +139,7 @@
                                 <div class="modal fade" id="editModal<?= $data['id_rfid']; ?>" tabindex="-1" role="dialog" aria-labelledby="editModalLabel<?= $data['id_rfid']; ?>" aria-hidden="true">
                                     <div class="modal-dialog" role="document">
                                         <form action="<?= base_url('admin/rfid/update/' . $data['id_rfid']); ?>" method="post">
+<?= csrf_field() ?>
                                             <div class="modal-content">
                                                 <div class="modal-header bg-warning text-white">
                                                     <h5 class="modal-title" id="editModalLabel<?= $data['id_rfid']; ?>">Edit RFID</h5>
@@ -177,6 +179,7 @@
                                 <div class="modal fade" id="deleteModal<?= $data['id_rfid']; ?>" tabindex="-1" role="dialog" aria-labelledby="deleteModalLabel<?= $data['id_rfid']; ?>" aria-hidden="true">
                                     <div class="modal-dialog" role="document">
                                         <form action="<?= base_url('rfid/delete/' . $data['id_rfid']); ?>" method="post">
+<?= csrf_field() ?>
                                             <div class="modal-content">
                                                 <div class="modal-header bg-danger text-white">
                                                     <h5 class="modal-title" id="deleteModalLabel<?= $data['id_rfid']; ?>">Konfirmasi Hapus</h5>

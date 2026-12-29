@@ -457,6 +457,7 @@ Swal.fire({
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
       </div>
       <form id="formPendaftaranPenelitian" action="<?= base_url('penelitian/daftar') ?>" method="post">
+<?= csrf_field() ?>
         <div class="modal-body">
           <div class="mb-3">
             <label for="judul" class="form-label">Judul Penelitian<span class="text-danger">*</span></label>

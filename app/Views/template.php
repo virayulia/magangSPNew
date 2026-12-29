@@ -8,6 +8,9 @@
     />
     <meta name="description" content="" />
     <meta name="author" content="" />
+    <meta name="csrf-token" content="<?= csrf_hash() ?>" />
+    <meta name="csrf-header" content="<?= csrf_header() ?>" />
+    <meta name="csrf-name" content="<?= csrf_token() ?>" />
     <title>Magang PT Semen Padang</title>
     <!-- Favicon-->
     <link rel="shortcut icon" href="<?= base_url('assets/img/SP_logo.png'); ?>" type="image/png">
@@ -129,6 +132,51 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/SimpleLightbox/2.1.0/simpleLightbox.min.js"></script>
     <!-- Core theme JS-->
     <script src="<?= base_url();?>/js/scripts.js"></script>
+    <script>
+      (function () {
+        var tokenMeta = document.querySelector('meta[name="csrf-token"]');
+        var headerMeta = document.querySelector('meta[name="csrf-header"]');
+        var nameMeta = document.querySelector('meta[name="csrf-name"]');
+        if (!tokenMeta) return;
+        var csrfToken = tokenMeta.getAttribute('content');
+        var csrfHeader = headerMeta ? headerMeta.getAttribute('content') : 'X-CSRF-TOKEN';
+        var csrfName = nameMeta ? nameMeta.getAttribute('content') : 'csrf_test_name';
+
+        if (window.jQuery) {
+          var headers = {};
+          headers[csrfHeader] = csrfToken;
+          window.jQuery.ajaxSetup({ headers: headers });
+        }
+
+        if (window.fetch) {
+          var origFetch = window.fetch;
+          window.fetch = function (input, init) {
+            init = init || {};
+            var method = (init.method || (input && input.method) || 'GET').toUpperCase();
+            var url = typeof input === 'string' ? input : (input && input.url) || '';
+            var isSameOrigin = !/^https?:\/\//i.test(url) || url.indexOf(window.location.origin) === 0;
+            if (isSameOrigin && method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+              var h = new Headers(init.headers || (input && input.headers) || {});
+              if (!h.has(csrfHeader)) h.set(csrfHeader, csrfToken);
+              init.headers = h;
+            }
+            return origFetch.call(this, input, init);
+          };
+        }
+
+        document.addEventListener('submit', function (e) {
+          var form = e.target;
+          if (!form || !form.method || form.method.toUpperCase() !== 'POST') return;
+          if (!form.querySelector('input[name="' + csrfName + '"]')) {
+            var inp = document.createElement('input');
+            inp.type = 'hidden';
+            inp.name = csrfName;
+            inp.value = csrfToken;
+            form.appendChild(inp);
+          }
+        }, true);
+      })();
+    </script>
     
     <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
 

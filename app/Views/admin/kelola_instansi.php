@@ -36,6 +36,7 @@
                 <div class="modal fade" id="modalTambahInstansi" tabindex="-1" role="dialog" aria-labelledby="modalTambahInstansiLabel" aria-hidden="true">
                     <div class="modal-dialog" role="document">
                         <form action="<?= base_url('admin/instansi/save') ?>" method="post">
+<?= csrf_field() ?>
                             <div class="modal-content">
                                 <div class="modal-header bg-primary text-white">
                                     <h5 class="modal-title" id="modalTambahInstansiLabel">Tambah Perguruan Tinggi/Sekolah</h5>
@@ -110,6 +111,7 @@
                                 <div class="modal fade" id="editModal<?= $data['instansi_id']; ?>" tabindex="-1" role="dialog" aria-labelledby="editModalLabel<?= $data['instansi_id']; ?>" aria-hidden="true">
                                     <div class="modal-dialog" role="document">
                                         <form action="<?= base_url('admin/instansi/update/' . $data['instansi_id']); ?>" method="post">
+<?= csrf_field() ?>
                                             <div class="modal-content">
                                                 <div class="modal-header bg-warning text-white">
                                                     <h5 class="modal-title" id="editModalLabel<?= $data['instansi_id']; ?>">Edit Perguruan Tinggi/Sekolah</h5>
@@ -145,6 +147,7 @@
                                 <div class="modal fade" id="deleteModal<?= $data['instansi_id']; ?>" tabindex="-1" role="dialog" aria-labelledby="deleteModalLabel<?= $data['instansi_id']; ?>" aria-hidden="true">
                                     <div class="modal-dialog" role="document">
                                         <form action="<?= base_url('admin/instansi/delete/' . $data['instansi_id']); ?>" method="post">
+<?= csrf_field() ?>
                                             <div class="modal-content">
                                                 <div class="modal-header bg-danger text-white">
                                                     <h5 class="modal-title" id="deleteModalLabel<?= $data['instansi_id']; ?>">Konfirmasi Hapus</h5>

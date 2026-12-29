@@ -195,6 +195,7 @@ Swal.fire({
                                 <div class="info-card mt-2">
                                     Silakan konfirmasi kesediaanmu untuk melaksanakan penelitian melalui tombol di bawah ini.
                                     <form action="<?= base_url('penelitian/konfirmasi') ?>" method="post" class="mt-3">
+<?= csrf_field() ?>
                                         <input type="hidden" name="penelitian_id" value="<?= $pendaftaran['penelitian_id'] ?>">
                                         <div class="form-check mb-3">
                                             <input class="form-check-input" type="checkbox" required>

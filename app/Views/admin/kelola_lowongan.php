@@ -36,6 +36,7 @@
              <div class="modal fade" id="modalTambahPeriode" tabindex="-1" role="dialog" aria-labelledby="modalTambahPeriodeLabel" aria-hidden="true">
                 <div class="modal-dialog" role="document">
                     <form action="<?= base_url('admin/periode/save') ?>" method="post">
+<?= csrf_field() ?>
                     <div class="modal-content">
                         <div class="modal-header bg-primary text-white">
                         <h5 class="modal-title" id="modalTambahPeriodeLabel">Tambah Periode Magang</h5>
@@ -102,6 +103,7 @@
                             <div class="modal fade" id="editModal<?= $data['periode_id']; ?>" tabindex="-1" role="dialog" aria-labelledby="editModalLabel<?= $data['periode_id']; ?>" aria-hidden="true">
                             <div class="modal-dialog" role="document">
                                 <form action="<?= base_url('admin/periode/update/' . $data['periode_id']); ?>" method="post">
+<?= csrf_field() ?>
                                 <div class="modal-content">
                                     <div class="modal-header bg-warning text-white">
                                     <h5 class="modal-title" id="editModalLabel<?= $data['periode_id']; ?>">Edit Periode Magang</h5>

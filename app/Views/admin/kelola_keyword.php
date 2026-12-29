@@ -37,6 +37,7 @@
                 <div class="modal fade" id="modalTambahJurusan" tabindex="-1" role="dialog" aria-labelledby="modalTambahJurusanLabel" aria-hidden="true">
                     <div class="modal-dialog" role="document">
                         <form action="<?= base_url('admin/keyword/save') ?>" method="post">
+<?= csrf_field() ?>
                             <div class="modal-content">
                                 <div class="modal-header bg-primary text-white">
                                     <h5 class="modal-title" id="modalTambahJurusanLabel">Tambah Keyword</h5>
@@ -116,6 +117,7 @@
                                 <div class="modal fade" id="editModal<?= $data['keyword_id']; ?>" tabindex="-1" role="dialog" aria-labelledby="editModalLabel<?= $data['keyword_id']; ?>" aria-hidden="true">
                                     <div class="modal-dialog" role="document">
                                         <form action="<?= base_url('admin/keyword/update/' . $data['keyword_id']); ?>" method="post">
+<?= csrf_field() ?>
                                             <div class="modal-content">
                                                 <div class="modal-header bg-warning text-white">
                                                     <h5 class="modal-title" id="editModalLabel<?= $data['keyword_id']; ?>">Edit keyword</h5>
@@ -153,6 +155,7 @@
                                 <div class="modal fade" id="deleteModal<?= $data['keyword_id']; ?>" tabindex="-1" role="dialog" aria-labelledby="deleteModalLabel<?= $data['keyword_id']; ?>" aria-hidden="true">
                                     <div class="modal-dialog" role="document">
                                         <form action="<?= base_url('admin/keyword/delete/' . $data['keyword_id']); ?>" method="post">
+<?= csrf_field() ?>
                                             <div class="modal-content">
                                                 <div class="modal-header bg-danger text-white">
                                                     <h5 class="modal-title" id="deleteModalLabel<?= $data['keyword_id']; ?>">Konfirmasi Hapus</h5>

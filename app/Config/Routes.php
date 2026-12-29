@@ -47,8 +47,8 @@ $routes->get('cron/autoKirimEmailAkhirMagang/(:segment)', 'CronController::autoK
 $routes->get('cron/remind-pembimbing/(:segment)', 'CronController::remindSetPembimbing/$1');
 $routes->get('cron/remind-upload-laporan/(:segment)', 'CronController::reminderUploadLaporan/$1');
 
-$routes->get('must-change-password', 'ForcePassResetController::index');
-$routes->post('must-change-password', 'ForcePassResetController::update');
+$routes->get('must-change-password', 'ForcePassResetController::index', ['filter' => 'auth']);
+$routes->post('must-change-password', 'ForcePassResetController::update', ['filter' => 'auth']);
 
 
 

@@ -250,6 +250,7 @@ Swal.fire({
                                                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                                             </div>
                                             <form action="<?= base_url('magang/konfirmasi') ?>" method="post">
+<?= csrf_field() ?>
                                                 <div class="modal-body">
 
                                                     <p>

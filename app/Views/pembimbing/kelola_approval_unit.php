@@ -27,6 +27,7 @@
     <div class="card-body">
       <div class="table-responsive-md">
         <form action="<?= base_url('pembimbing/approve-unit-penelitian/save') ?>" method="post" id="bulkForm">
+<?= csrf_field() ?>
           <input type="hidden" name="status" id="bulkStatus">
           <div class="mb-3">
               <div class="mb-3">
@@ -144,6 +145,7 @@
         <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
       </div>
       <form action="<?= base_url('pembimbing/approve-unit-penelitian/save') ?>" method="post" id="rejectForm">
+<?= csrf_field() ?>
         <div class="modal-body">
           <input type="hidden" name="penelitian_ids[]" id="rejectIds">
           <div class="form-group">

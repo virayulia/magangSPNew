@@ -167,6 +167,7 @@ Swal.fire({
                                     <div class="modal-dialog modal-lg">
                                         <div class="modal-content border-0 shadow">
                                             <form action="<?= base_url('sertifikat/saveFeedback') ?>" method="post" id="formFeedback">
+<?= csrf_field() ?>
                                                 <div class="modal-header bg-primary text-white">
                                                     <h5 class="modal-title fw-bold"><i class="bi bi-chat-dots"></i> Feedback Magang</h5>
                                                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>

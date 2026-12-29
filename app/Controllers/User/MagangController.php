@@ -175,10 +175,9 @@ class MagangController extends BaseController
         $id = $request->getPost('magang_id');
         $pendaftaran = $this->magangModel->find($id);
 
-        // Cek jika data pendaftaran ditemukan
-        if (!$pendaftaran) {
-            // Jika tidak ditemukan, tampilkan error atau redirect
-            return redirect()->back()->with('error', 'Data pendaftaran tidak ditemukan.');
+        // Cek jika data pendaftaran ditemukan dan milik user yang login
+        if (!$pendaftaran || (int) $pendaftaran['user_id'] !== (int) user_id()) {
+            return redirect()->back()->with('error', 'Data pendaftaran tidak ditemukan atau Anda tidak memiliki akses.');
         }
 
         // Update status konfirmasi dan tanggal konfirmasi
@@ -206,8 +205,8 @@ class MagangController extends BaseController
         // Ambil data pendaftaran
         $pendaftaran = $this->magangModel->find($id);
 
-        if (!$pendaftaran) {
-            return redirect()->back()->with('error', 'Data pendaftaran tidak ditemukan.');
+        if (!$pendaftaran || (int) $pendaftaran['user_id'] !== (int) user_id()) {
+            return redirect()->back()->with('error', 'Data pendaftaran tidak ditemukan atau Anda tidak memiliki akses.');
         }
 
         $data = [
@@ -235,7 +234,7 @@ class MagangController extends BaseController
         $magang = $this->magangModel->join('unit_kerja','unit_kerja.unit_id = magang.unit_id')
                                     ->find($id);
 
-        if (!$magang) {
+        if (!$magang || (int) $magang['user_id'] !== (int) user_id()) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound('Data magang tidak ditemukan.');
         }
 
@@ -477,7 +476,7 @@ class MagangController extends BaseController
             ->where('magang.magang_id', $id)
             ->get()->getRowArray();
 
-        if (!$pendaftaran) {
+        if (!$pendaftaran || (int) $pendaftaran['user_id'] !== (int) user_id()) {
             return redirect()->back()->with('error', 'Data tidak ditemukan');
         }
 
@@ -647,8 +646,8 @@ class MagangController extends BaseController
 
         $magang = $this->magangModel->find($id);
 
-        if (!$magang) { 
-            return redirect()->back()->with('error', 'Data magang tidak ditemukan.');
+        if (!$magang || (int) $magang['user_id'] !== (int) user_id()) { 
+            return redirect()->back()->with('error', 'Data magang tidak ditemukan atau Anda tidak memiliki akses.');
         }
 
         $user = $this->userModel->find($magang['user_id']);
@@ -669,6 +668,10 @@ class MagangController extends BaseController
             $result[] = 'Judul laporan berhasil disimpan.';
         }
         if (!empty($url_laporan)) {
+            $scheme = strtolower((string) parse_url($url_laporan, PHP_URL_SCHEME));
+            if (!filter_var($url_laporan, FILTER_VALIDATE_URL) || !in_array($scheme, ['http', 'https'], true)) {
+                return redirect()->back()->with('error', 'URL laporan tidak valid. Gunakan tautan http:// atau https://.');
+            }
             $this->magangModel->update($id, [
                 'url_laporan' => $url_laporan,
                 'catatan_laporan' => null,
@@ -677,6 +680,10 @@ class MagangController extends BaseController
         }
 
         if (!empty($url_absensi)) {
+            $scheme = strtolower((string) parse_url($url_absensi, PHP_URL_SCHEME));
+            if (!filter_var($url_absensi, FILTER_VALIDATE_URL) || !in_array($scheme, ['http', 'https'], true)) {
+                return redirect()->back()->with('error', 'URL absensi tidak valid. Gunakan tautan http:// atau https://.');
+            }
             $this->magangModel->update($id, [
                 'url_absensi' => $url_absensi,
                 'catatan_absensi' => null,
@@ -802,6 +809,11 @@ class MagangController extends BaseController
     {
         $userId   = user_id();
         $magangId = $this->request->getPost('magang_id');
+
+        $magangOwner = $this->magangModel->find($magangId);
+        if (!$magangOwner || (int) $magangOwner['user_id'] !== (int) $userId) {
+            return redirect()->back()->with('error', 'Data magang tidak ditemukan atau Anda tidak memiliki akses.');
+        }
 
         $data = [
             'magang_id'        => $magangId,

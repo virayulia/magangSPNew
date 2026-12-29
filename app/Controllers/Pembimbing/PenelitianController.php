@@ -18,6 +18,31 @@ class PenelitianController extends BaseController
         $this->unitKerjaModel = new UnitKerjaModel();
     }
 
+    private function getPembimbingUnitIds(): array
+    {
+        $db = \Config\Database::connect();
+        $rows = $db->table('unit_user')
+            ->select('unit_id')
+            ->where('user_id', user_id())
+            ->get()
+            ->getResultArray();
+        return array_map('intval', array_column($rows, 'unit_id'));
+    }
+
+    private function canAccessPenelitianUnit($penelitianId): bool
+    {
+        $unitIds = $this->getPembimbingUnitIds();
+        if (empty($unitIds)) {
+            return false;
+        }
+        // Unit 44 (Diklat/SDM) memiliki akses lintas unit untuk approval penelitian
+        if (in_array(44, $unitIds, true)) {
+            return true;
+        }
+        $row = $this->penelitianModel->select('unit_id')->find($penelitianId);
+        return $row && in_array((int) $row['unit_id'], $unitIds, true);
+    }
+
     public function approveUnit()
     {
         $db = \Config\Database::connect();
@@ -484,6 +509,9 @@ class PenelitianController extends BaseController
 
     public function getDetailPenelitian($id)
     {
+        if (!$this->canAccessPenelitianUnit($id)) {
+            return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'message' => 'Akses ditolak']);
+        }
         $data = $this->penelitianModel
             ->select("
                 penelitian.*,
@@ -529,6 +557,10 @@ class PenelitianController extends BaseController
 
     public function assignPembimbing($id)
     {
+        if (!$this->canAccessPenelitianUnit($id)) {
+            return redirect()->back()->with('error', 'Anda tidak memiliki akses ke peserta unit ini.');
+        }
+
         $db = \Config\Database::connect();
         $builder = $db->table('penelitian');
 
@@ -551,6 +583,10 @@ class PenelitianController extends BaseController
 
     public function updatePembimbing($id)
     {
+        if (!$this->canAccessPenelitianUnit($id)) {
+            return redirect()->back()->with('error', 'Anda tidak memiliki akses ke peserta unit ini.');
+        }
+
         $pembimbing_id = $this->request->getPost('pembimbing_id');
 
         $this->penelitianModel->update($id, [
@@ -563,6 +599,10 @@ class PenelitianController extends BaseController
     public function approveFormulir()
     {
         $id = $this->request->getPost('id');
+
+        if (!$this->canAccessPenelitianUnit($id)) {
+            return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'message' => 'Akses ditolak.']);
+        }
 
         $this->penelitianModel->update($id, [
             'status_pembimbing' => 'Disetujui',
@@ -582,6 +622,10 @@ class PenelitianController extends BaseController
     {
         $id = $this->request->getPost('penelitian_id');
         $catatan = $this->request->getPost('catatan');
+
+        if (!$this->canAccessPenelitianUnit($id)) {
+            return $this->response->setStatusCode(403)->setJSON(['status' => 'error', 'message' => 'Akses ditolak.']);
+        }
 
         $penelitian = $this->penelitianModel->find($id);
         $this->penelitianModel->update($id, [

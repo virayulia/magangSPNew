@@ -376,8 +376,18 @@ class UserController extends BaseController
     {
         $file = $this->request->getFile('file_excel');
 
-        if (!$file->isValid()) {
+        if (!$file || !$file->isValid()) {
             return redirect()->back()->with('error', 'File tidak valid.');
+        }
+
+        $ext = strtolower($file->getClientExtension());
+        $allowedMimes = [
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/zip',
+            'application/octet-stream',
+        ];
+        if ($ext !== 'xlsx' || !in_array($file->getMimeType(), $allowedMimes, true) || $file->getSize() > 5 * 1024 * 1024) {
+            return redirect()->back()->with('error', 'File harus berformat Excel (.xlsx) maksimal 5MB.');
         }
 
         $reader = new \PhpOffice\PhpSpreadsheet\Reader\Xlsx();
@@ -443,7 +453,7 @@ class UserController extends BaseController
             'email'    => "required|valid_email|is_unique[users.email,id,{$id}]",
             'eselon'   => 'required',
             'unit_id'  => 'required',
-            'tanda_tangan' => 'permit_empty|uploaded[tanda_tangan]|max_size[tanda_tangan,2048]|ext_in[tanda_tangan,png,jpg,jpeg]'
+            'tanda_tangan' => 'permit_empty|uploaded[tanda_tangan]|is_image[tanda_tangan]|max_size[tanda_tangan,2048]|ext_in[tanda_tangan,png,jpg,jpeg]|mime_in[tanda_tangan,image/png,image/jpeg]'
         ];
 
         if ($this->request->getPost('password')) {
@@ -465,17 +475,26 @@ class UserController extends BaseController
         $namaTtdBaru = $user->tanda_tangan; // tetap pakai nama lama jika tidak diganti
 
         if ($fileTtd && $fileTtd->isValid() && !$fileTtd->hasMoved()) {
-
-            // Hapus file lama jika ada
-            if (!empty($user->tanda_tangan) && file_exists(FCPATH . 'uploads/tanda-tangan/' . $user->tanda_tangan)) {
-                unlink(FCPATH . 'uploads/tanda-tangan/' . $user->tanda_tangan);
+            $mimeMap = ['image/png' => 'png', 'image/jpeg' => 'jpg'];
+            $realMime = $fileTtd->getMimeType();
+            if (!isset($mimeMap[$realMime]) || @getimagesize($fileTtd->getTempName()) === false) {
+                return redirect()->back()->withInput()->with('error', 'File tanda tangan harus berupa gambar PNG/JPG yang valid.');
             }
 
-            // Generate nama file baru
-            $namaTtdBaru = $id . '_' . time() . '.' . $fileTtd->getExtension();
+            // Hapus file lama jika ada (dengan proteksi path traversal)
+            if (!empty($user->tanda_tangan)) {
+                $ttdBase = realpath(FCPATH . 'uploads/tanda-tangan');
+                $oldTtd  = $ttdBase ? realpath($ttdBase . DIRECTORY_SEPARATOR . basename($user->tanda_tangan)) : false;
+                if ($ttdBase && $oldTtd && str_starts_with($oldTtd, $ttdBase . DIRECTORY_SEPARATOR) && is_file($oldTtd)) {
+                    @unlink($oldTtd);
+                }
+            }
+
+            // Generate nama file baru dari MIME tervalidasi
+            $namaTtdBaru = (int) $id . '_' . time() . '.' . $mimeMap[$realMime];
 
             // Upload
-            $fileTtd->move('uploads/tanda-tangan/', $namaTtdBaru);
+            $fileTtd->move(FCPATH . 'uploads/tanda-tangan/', $namaTtdBaru);
         }
 
         // Update data user

@@ -34,6 +34,7 @@
             <div class="modal fade" id="modalTambahUnit" tabindex="-1" role="dialog" aria-labelledby="modalTambahUnitLabel" aria-hidden="true">
                 <div class="modal-dialog" role="document">
                     <form action="<?= base_url('admin/unit/save') ?>" method="post">
+<?= csrf_field() ?>
                         <div class="modal-content">
                             <div class="modal-header bg-primary text-white">
                                 <h5 class="modal-title" id="modalTambahUnitLabel">Tambah Unit Kerja</h5>
@@ -129,6 +130,7 @@
                         <div class="modal fade" id="editModal<?= $item['unit_id']; ?>" tabindex="-1" role="dialog" aria-labelledby="editModalLabel<?= $item['unit_id']; ?>" aria-hidden="true">
                             <div class="modal-dialog" role="document">
                                 <form action="<?= base_url('admin/kelola-unit/update/' . $item['unit_id']); ?>" method="post">
+<?= csrf_field() ?>
                                 <div class="modal-content">
                                     <div class="modal-header bg-warning text-white">
                                     <h5 class="modal-title" id="editModalLabel<?= $item['unit_id']; ?>">Edit Unit Kerja</h5>
@@ -185,6 +187,7 @@
                         <div class="modal fade" id="deleteModal<?= $item['unit_id']; ?>" tabindex="-1" role="dialog" aria-labelledby="deleteModalLabel<?= $item['unit_id']; ?>" aria-hidden="true">
                             <div class="modal-dialog" role="document">
                                 <form action="<?= base_url('admin/unit/delete/' . $item['unit_id']); ?>" method="post">
+<?= csrf_field() ?>
                                     <div class="modal-content">
                                         <div class="modal-header bg-danger text-white">
                                             <h5 class="modal-title" id="deleteModalLabel<?= $item['unit_id']; ?>">Konfirmasi Hapus</h5>

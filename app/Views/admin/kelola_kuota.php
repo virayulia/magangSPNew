@@ -33,6 +33,7 @@
             <div class="modal fade" id="modalTambahUnit" tabindex="-1" role="dialog" aria-labelledby="modalTambahUnitLabel" aria-hidden="true">
                 <div class="modal-dialog" role="document">
                     <form action="<?= base_url('admin/kuota-unit/save') ?>" method="post">
+<?= csrf_field() ?>
                         <div class="modal-content">
                             <div class="modal-header bg-primary text-white">
                                 <h5 class="modal-title" id="modalTambahUnitLabel">Tambah Unit Kerja</h5>
@@ -108,6 +109,7 @@
                         <div class="modal fade" id="editModal<?= $item->kuota_unit_id; ?>" tabindex="-1" role="dialog" aria-labelledby="editModalLabel<?= $item->kuota_unit_id; ?>" aria-hidden="true">
                             <div class="modal-dialog" role="document">
                                 <form action="<?= base_url('admin/kelola-kuota-unit/update/' . $item->kuota_unit_id); ?>" method="post">
+<?= csrf_field() ?>
                                     <div class="modal-content">
                                         <div class="modal-header bg-warning text-white">
                                             <h5 class="modal-title" id="editModalLabel<?= $item->kuota_unit_id; ?>">Edit Kuota Unit</h5>

@@ -148,6 +148,7 @@
 <div class="modal fade" id="modalEditMagang" tabindex="-1" aria-labelledby="modalEditMagangLabel" aria-hidden="true">
   <div class="modal-dialog">
     <form id="formEditMagang" method="post" action="">
+<?= csrf_field() ?>
       <div class="modal-content">
         <div class="modal-header bg-warning text-dark">
           <h5 class="modal-title" id="modalEditMagangLabel">Edit Data Magang</h5>

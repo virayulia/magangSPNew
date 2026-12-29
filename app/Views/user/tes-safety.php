@@ -18,6 +18,7 @@
 
     <?php if($tipe === 'magang'): ?>
         <form id="formTesSafety" action="<?= base_url('safety/submit') ?>" method="post">
+<?= csrf_field() ?>
             <?php foreach ($soal as $index => $s): ?>
                 <div class="mb-4">
                     <p><strong><?= ($index + 1) ?>.</strong> <?= esc($s['pertanyaan']) ?></p>
@@ -39,6 +40,7 @@
         </form>
     <?php elseif($tipe === 'penelitian'): ?>
         <form id="formTesSafety" action="<?= base_url('safetyPenelitian/submit') ?>" method="post">
+<?= csrf_field() ?>
             <?php foreach ($soal as $index => $s): ?>
                 <div class="mb-4">
                     <p><strong><?= ($index + 1) ?>.</strong> <?= esc($s['pertanyaan']) ?></p>

@@ -38,7 +38,7 @@ class Email extends BaseConfig
     /**
      * SMTP Password
      */
-    public string $SMTPPass = 'ycmvtrwgsxtzvwvn';
+    public string $SMTPPass = '';
 
     /**
      * SMTP Port

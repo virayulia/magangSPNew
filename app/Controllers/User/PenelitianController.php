@@ -236,10 +236,9 @@ class PenelitianController extends BaseController
         $id = $request->getPost('penelitian_id');
         $pendaftaran = $this->penelitianModel->find($id);
 
-        // Cek jika data pendaftaran ditemukan
-        if (!$pendaftaran) {
-            // Jika tidak ditemukan, tampilkan error atau redirect
-            return redirect()->back()->with('error', 'Data pendaftaran tidak ditemukan.');
+        // Cek jika data pendaftaran ditemukan dan milik user yang login
+        if (!$pendaftaran || (int) $pendaftaran['user_id'] !== (int) user_id()) {
+            return redirect()->back()->with('error', 'Data pendaftaran tidak ditemukan atau Anda tidak memiliki akses.');
         }
 
         // Update status konfirmasi dan tanggal konfirmasi
@@ -324,7 +323,7 @@ class PenelitianController extends BaseController
         $penelitian = $this->penelitianModel->join('unit_kerja','unit_kerja.unit_id = penelitian.unit_id')
                                     ->find($id);
 
-        if (!$penelitian) {
+        if (!$penelitian || (int) $penelitian['user_id'] !== (int) user_id()) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound('Data penelitian tidak ditemukan.');
         }
 
@@ -521,8 +520,8 @@ class PenelitianController extends BaseController
 
         $penelitian  = $this->penelitianModel->find($id);
 
-        if (!$penelitian) {
-            return redirect()->back()->with('error', 'Data penelitian tidak ditemukan.');
+        if (!$penelitian || (int) $penelitian['user_id'] !== (int) user_id()) {
+            return redirect()->back()->with('error', 'Data penelitian tidak ditemukan atau Anda tidak memiliki akses.');
         }
 
         $user = $this->userModel->find($penelitian['user_id']);
@@ -624,6 +623,11 @@ class PenelitianController extends BaseController
     {
         $userId   = user_id();
         $penelitianId = $this->request->getPost('penelitian_id');
+
+        $penelitianOwner = $this->penelitianModel->find($penelitianId);
+        if (!$penelitianOwner || (int) $penelitianOwner['user_id'] !== (int) $userId) {
+            return redirect()->back()->with('error', 'Data penelitian tidak ditemukan atau Anda tidak memiliki akses.');
+        }
 
         $data = [
             'penelitian_id'        => $penelitianId,
@@ -976,7 +980,7 @@ class PenelitianController extends BaseController
             ->where('penelitian.penelitian_id', $id)
             ->get()->getRowArray();
 
-        if (!$pendaftaran) {
+        if (!$pendaftaran || (int) $pendaftaran['user_id'] !== (int) user_id()) {
             return redirect()->back()->with('error', 'Data tidak ditemukan');
         }
 
@@ -1086,7 +1090,7 @@ class PenelitianController extends BaseController
             ->where('penelitian.penelitian_id', $id)
             ->get()->getRowArray();
 
-        if (!$pendaftaran) {
+        if (!$pendaftaran || (int) $pendaftaran['user_id'] !== (int) user_id()) {
             return redirect()->back()->with('error', 'Data tidak ditemukan');
         }
 

@@ -27,6 +27,27 @@ class MagangController extends BaseController
         $this->rfidModel = new RfidModel();
     }
 
+    private function getPembimbingUnitIds(): array
+    {
+        $db = \Config\Database::connect();
+        $rows = $db->table('unit_user')
+            ->select('unit_id')
+            ->where('user_id', user_id())
+            ->get()
+            ->getResultArray();
+        return array_map('intval', array_column($rows, 'unit_id'));
+    }
+
+    private function canAccessMagangUnit($magangId): bool
+    {
+        $unitIds = $this->getPembimbingUnitIds();
+        if (empty($unitIds)) {
+            return false;
+        }
+        $row = $this->magangModel->select('unit_id')->find($magangId);
+        return $row && in_array((int) $row['unit_id'], $unitIds, true);
+    }
+
     // public function penilaian()
     // {   
     //     $db = \Config\Database::connect();
@@ -295,6 +316,10 @@ class MagangController extends BaseController
 
     public function assignPembimbing($magang_id)
     {
+        if (!$this->canAccessMagangUnit($magang_id)) {
+            return redirect()->back()->with('error', 'Anda tidak memiliki akses ke peserta unit ini.');
+        }
+
         $pembimbing_id = $this->request->getPost('pembimbing_id');
 
         if (empty($pembimbing_id)) {
@@ -373,6 +398,10 @@ class MagangController extends BaseController
 
     public function updatePembimbing($magang_id)
     {
+        if (!$this->canAccessMagangUnit($magang_id)) {
+            return redirect()->back()->with('error', 'Anda tidak memiliki akses ke peserta unit ini.');
+        }
+
         $pembimbing_id = $this->request->getPost('pembimbing_id');
 
         $this->magangModel->update($magang_id, [
@@ -522,11 +551,15 @@ class MagangController extends BaseController
         }
 
         /* =========================
-        CEK LOGIN PEMBIMBING
+        CEK LOGIN PEMBIMBING & OTORISASI UNIT
         ========================== */
         $pembimbingId = user_id();
         if (! $pembimbingId) {
             return redirect()->back()->with('error', 'Anda belum login.');
+        }
+
+        if (!$this->canAccessMagangUnit((int) $this->request->getPost('magang_id'))) {
+            return redirect()->back()->with('error', 'Anda tidak memiliki akses untuk menilai peserta dari unit lain.');
         }
 
         /* =========================
@@ -659,6 +692,17 @@ class MagangController extends BaseController
             return redirect()->back()->with('error', 'Tidak ada peserta yang dipilih.');
         }
 
+        $unitIds = $this->getPembimbingUnitIds();
+        $allowedRows = empty($unitIds) ? [] : $this->magangModel
+            ->select('magang_id')
+            ->whereIn('magang_id', (array) $magangIds)
+            ->whereIn('unit_id', $unitIds)
+            ->findAll();
+        $magangIds = array_column($allowedRows, 'magang_id');
+        if (empty($magangIds)) {
+            return redirect()->back()->with('error', 'Anda tidak memiliki akses ke peserta yang dipilih.');
+        }
+
         $db = \Config\Database::connect();
         $builder = $db->table('penilaian');
 
@@ -739,6 +783,10 @@ class MagangController extends BaseController
 
         if (!$magangId) {
             return redirect()->back()->with('error', 'ID Magang tidak ditemukan.');
+        }
+
+        if (!$this->canAccessMagangUnit($magangId)) {
+            return redirect()->back()->with('error', 'Anda tidak memiliki akses untuk menyetujui penilaian unit lain.');
         }
 
         $db = \Config\Database::connect();
@@ -1306,14 +1354,20 @@ class MagangController extends BaseController
 
 
         // =============================
-        // Filter bulan/tahun
+        // Filter bulan/tahun (cast int & parameterized untuk mencegah SQL Injection)
         // =============================
-        if (!empty($bulan)) {
-            $builder->where('MONTH(magang.tanggal_masuk)', $bulan, false);
+        if (!empty($bulan) && is_numeric($bulan)) {
+            $bulanInt = (int) $bulan;
+            if ($bulanInt >= 1 && $bulanInt <= 12) {
+                $builder->where('MONTH(magang.tanggal_masuk)', $bulanInt);
+            }
         }
 
-        if (!empty($tahun)) {
-            $builder->where('YEAR(magang.tanggal_masuk)', $tahun, false);
+        if (!empty($tahun) && is_numeric($tahun)) {
+            $tahunInt = (int) $tahun;
+            if ($tahunInt >= 1900 && $tahunInt <= 2100) {
+                $builder->where('YEAR(magang.tanggal_masuk)', $tahunInt);
+            }
         }
 
 

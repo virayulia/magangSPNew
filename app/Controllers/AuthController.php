@@ -83,11 +83,26 @@ class AuthController extends Controller
                 ->to($redirectURL);
         }
 
-        // Set a return URL if none is specified.
-        $_SESSION['redirect_url'] = session('redirect_url') ?? previous_url();
+        // Set a return URL if none is specified (restrict to same host to prevent open redirect).
+        $prevUrl = session('redirect_url') ?? previous_url();
+        $_SESSION['redirect_url'] = $this->_sanitizeRedirectUrl($prevUrl);
 
         // Display the login view.
         return $this->_render($this->config->views['login'], ['config' => $this->config]);
+    }
+
+    private function _sanitizeRedirectUrl(?string $url): string
+    {
+        $fallback = site_url($this->config->landingRoute);
+        if (empty($url)) {
+            return $fallback;
+        }
+        $baseHost = parse_url(base_url(), PHP_URL_HOST);
+        $urlHost  = parse_url($url, PHP_URL_HOST);
+        if ($urlHost !== null && strcasecmp($urlHost, (string) $baseHost) !== 0) {
+            return $fallback;
+        }
+        return $url;
     }
 
     /**
@@ -98,6 +113,15 @@ class AuthController extends Controller
      */
     public function attemptLogin()
     {
+        $throttler = service('throttler');
+        $ipKey     = 'login_' . md5($this->request->getIPAddress());
+        if ($throttler->check($ipKey, 10, MINUTE) === false) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with('error', 'Terlalu banyak percobaan login. Silakan tunggu ' . $throttler->getTokentime() . ' detik.');
+        }
+
         $rules = [
             'login'    => 'required',
             'password' => 'required',
@@ -129,7 +153,8 @@ class AuthController extends Controller
         }
         
 
-        // Ambil user yang login
+        // Ambil user yang login & regenerasi session ID untuk mencegah session fixation
+        session()->regenerate();
         $user = $this->auth->user();
         
         if (
@@ -143,7 +168,7 @@ class AuthController extends Controller
             } else if (in_array('pembimbing', $user->getRoles())) {
                 $redirectURL = site_url('/pembimbing/penilaian');
             }else{
-                $redirectURL = session('redirect_url') ?? site_url($this->config->landingRoute);
+                $redirectURL = $this->_sanitizeRedirectUrl(session('redirect_url'));
             }
         }
         
@@ -314,11 +339,12 @@ class AuthController extends Controller
             'semester' => 'required|numeric',
 
             'surat_permohonan' => [
-                'rules' => 'uploaded[surat_permohonan]|max_size[surat_permohonan,2048]|ext_in[surat_permohonan,pdf]',
+                'rules' => 'uploaded[surat_permohonan]|max_size[surat_permohonan,2048]|ext_in[surat_permohonan,pdf]|mime_in[surat_permohonan,application/pdf]',
                 'errors' => [
                     'uploaded'  => 'Surat permohonan wajib diupload.',
                     'max_size'  => 'Ukuran surat permohonan maksimal 2MB.',
-                    'ext_in'    => 'Surat permohonan hanya boleh dalam format PDF.'
+                    'ext_in'    => 'Surat permohonan hanya boleh dalam format PDF.',
+                    'mime_in'   => 'File surat permohonan harus berformat PDF yang valid.'
                 ]
             ],
             'no_surat' => 'required',
@@ -327,11 +353,12 @@ class AuthController extends Controller
             'jabatan' => 'required',
             'email_instansi' => 'required|valid_email',
             'ktp_kk' => [
-                'rules' => 'uploaded[ktp_kk]|max_size[ktp_kk,2048]|ext_in[ktp_kk,jpg,jpeg,png,pdf]',
+                'rules' => 'uploaded[ktp_kk]|max_size[ktp_kk,2048]|ext_in[ktp_kk,jpg,jpeg,png,pdf]|mime_in[ktp_kk,image/jpeg,image/png,application/pdf]',
                 'errors' => [
                     'uploaded'  => 'KTP/KK wajib diupload.',
                     'max_size'  => 'Ukuran KTP/KK maksimal 2MB.',
-                    'ext_in'    => 'KTP/KK hanya boleh JPG, JPEG, PNG, atau PDF.'
+                    'ext_in'    => 'KTP/KK hanya boleh JPG, JPEG, PNG, atau PDF.',
+                    'mime_in'   => 'File KTP/KK harus berupa gambar JPG/PNG atau PDF yang valid.'
                 ]
             ],
         ];
@@ -350,20 +377,22 @@ class AuthController extends Controller
             ];
 
             $validationRules['cv'] = [
-                'rules'  => 'uploaded[cv]|max_size[cv,2048]|ext_in[cv,pdf]',
+                'rules'  => 'uploaded[cv]|max_size[cv,2048]|ext_in[cv,pdf]|mime_in[cv,application/pdf]',
                 'errors' => [
                     'uploaded' => 'CV wajib diupload.',
                     'max_size' => 'Ukuran file CV maksimal 2MB.',
-                    'ext_in'   => 'Format CV harus PDF.'
+                    'ext_in'   => 'Format CV harus PDF.',
+                    'mime_in'  => 'File CV harus berupa PDF yang valid.'
                 ]
             ];
 
             $validationRules['proposal'] = [
-                'rules'  => 'uploaded[proposal]|max_size[proposal,2048]|ext_in[proposal,pdf]',
+                'rules'  => 'uploaded[proposal]|max_size[proposal,2048]|ext_in[proposal,pdf]|mime_in[proposal,application/pdf]',
                 'errors' => [
                     'uploaded' => 'Proposal wajib diupload.',
                     'max_size' => 'Ukuran file Proposal maksimal 2MB.',
-                    'ext_in'   => 'Format Proposal harus PDF.'
+                    'ext_in'   => 'Format Proposal harus PDF.',
+                    'mime_in'  => 'File Proposal harus berupa PDF yang valid.'
                 ]
             ];
         }
@@ -521,6 +550,14 @@ class AuthController extends Controller
                 ->with('error', lang('Auth.forgotDisabled'));
         }
 
+        $throttler = service('throttler');
+        if ($throttler->check('forgot_' . md5($this->request->getIPAddress()), 5, MINUTE) === false) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with('error', 'Terlalu banyak permintaan reset password. Silakan coba beberapa saat lagi.');
+        }
+
         $rules = [
             'email' => [
                 'label' => lang('Auth.emailAddress'),
@@ -597,6 +634,14 @@ class AuthController extends Controller
             return redirect()
                 ->route('login')
                 ->with('error', lang('Auth.forgotDisabled'));
+        }
+
+        $throttler = service('throttler');
+        if ($throttler->check('reset_' . md5($this->request->getIPAddress()), 5, MINUTE) === false) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with('error', 'Terlalu banyak percobaan reset password. Silakan coba beberapa saat lagi.');
         }
 
         $users = model(UserModel::class);
